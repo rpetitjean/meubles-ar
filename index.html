@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Meubles · Furniture viewer</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="viewer.css">
+  <script src="vendor/aframe-v1.8.0.min.js"></script>
+  <script defer src="vendor/qrcode.js"></script>
+  <script type="module" src="viewer.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><path d="M7.8 8a4.2 4.2 0 1 1 6.4 3.5C12.8 12.4 12 13 12 15"/><circle cx="12" cy="19" r=".65" fill="currentColor"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M2 7V4q0-2 2-2h3m10 0h3q2 0 2 2v3m0 10v3q0 2-2 2h-3M7 22H4q-2 0-2-2v-3m10-12 6.4 3.6v6.9L12 19l-6.4-3.5V8.6zM5.6 8.6 12 12l6.4-3.4M12 12v7"/></symbol>
+    <symbol id="ruler" viewBox="0 0 24 24"><path d="m2 16 14-14 6 6L8 22zM6 12l2 2m1-5 3 3m0-6 2 2"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 10a8.3 8.3 0 1 1 .8 6.2"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><path d="M8.5 17C4.7 16.3 2 14.5 2 12c0-3 4.5-5.3 10-5.3S22 9 22 12c0 2.8-4 5-9 5.3m3.3-3.4L13 17.3l3.6 3.1"/></symbol>
+    <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+  </svg>
+
+  <div id="overlay">
+    <button class="round" id="exit-ar" aria-label="Exit AR"><svg><use href="#cross"/></svg></button>
+    <div id="ar-actions">
+      <span id="guide" role="status"></span>
+      <button id="place" class="primary" disabled>Place here</button>
+    </div>
+  </div>
+
+  <a-scene xr-mode-ui="enabled: false" loading-screen="enabled: false" device-orientation-permission-ui="enabled: false"
+    light="defaultLightsEnabled: false" renderer="antialias: true; alpha: true; toneMapping: neutral; exposure: 1; anisotropy: 4"
+    webxr="referenceSpaceType: local; requiredFeatures: hit-test; optionalFeatures: light-estimation, dom-overlay; overlayElement: #overlay">
+    <a-entity id="camera" camera="fov: 28; near: 0.02; far: 100"></a-entity>
+    <a-entity id="piece" visible="false"></a-entity>
+  </a-scene>
+
+  <main>
+    <header>
+      <div class="brand"><img src="mark.svg" alt="">Meubles</div>
+      <form id="lookup" autocomplete="off">
+        <label for="code">Model code</label>
+        <input id="code" name="code" type="text" placeholder="Enter code" autocapitalize="off" spellcheck="false" maxlength="64">
+        <button class="round" type="submit" title="Load model" aria-label="Load model"><svg><use href="#arrow"/></svg></button>
+        <span id="feedback" role="status" hidden></span>
+      </form>
+      <div class="tools">
+        <button class="round" id="instructions" title="How to use" aria-label="How to use"><svg><use href="#help"/></svg></button>
+        <button class="round" id="full" title="Full screen" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+      </div>
+    </header>
+    <section class="info">
+      <div id="category"></div>
+      <h1></h1>
+      <p class="size"><svg><use href="#ruler"/></svg><span id="dimensions"></span></p>
+      <button class="primary" id="ar" disabled><svg><use href="#cube"/></svg>View in AR</button>
+    </section>
+    <div id="loading" role="status">Loading model…</div>
+    <footer>
+      <div class="hint"><svg><use href="#mouse"/></svg>Drag to rotate <i></i> Scroll to zoom</div>
+      <div class="views" role="group" aria-label="Camera views">
+        <button title="Perspective view" aria-label="Perspective view" aria-pressed="true"></button>
+        <button title="Front view" aria-label="Front view" aria-pressed="false"></button>
+        <button title="Top view" aria-label="Top view" aria-pressed="false"></button>
+      </div>
+      <div class="tools" id="controls">
+        <button class="round" id="rotate" title="Auto-rotate" aria-pressed="false" aria-label="Auto-rotate"><svg><use href="#orbit"/></svg></button>
+        <button class="round" id="home" title="Reset view" aria-label="Reset view"><svg><use href="#reset"/></svg></button>
+        <div class="zoom">
+          <button id="out" title="Zoom out" aria-label="Zoom out"><svg><use href="#minus"/></svg></button>
+          <button id="in" title="Zoom in" aria-label="Zoom in"><svg><use href="#plus"/></svg></button>
+        </div>
+      </div>
+    </footer>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <button class="round" id="close" aria-label="Close"><svg><use href="#cross"/></svg></button>
+    <h2 id="heading"></h2>
+    <div id="message"></div>
+  </dialog>
+  <noscript>Enable JavaScript to view the furniture in 3D.</noscript>
+</body>
+</html>

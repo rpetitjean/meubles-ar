@@ -1,0 +1,10 @@
+Meubles-viewer.zip
+.test/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.crt
+.DS_Store
+Thumbs.db
