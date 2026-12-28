@@ -1,10 +1,16 @@
 import { studioMap, prepareSolitaire, floorShadow } from './studio.js'
 import { setupAR } from './ar.js'
+import { unlockModel } from './protected-model.js'
 
 const catalog = new Map([
   ['solitaire', {
-    name: 'Solitaire', category: 'Game table', file: 'PlanSolitaire.glb',
+    code: 'solitaire', name: 'Solitaire', category: 'Game table', file: 'PlanSolitaire.glb',
     quickLook: 'PlanSolitaire.usdz', prepare: prepareSolitaire, round: true
+  }],
+  ['solitaireextension', {
+    code: 'solitaireExtension', name: 'Solitaire Extension', category: 'Game table',
+    file: 'SolitaireExtension.glb.enc', quickLook: 'SolitaireExtension.usdz.enc',
+    prepare: prepareSolitaire, protected: true, framing: .89, portraitOffset: .035
   }]
 ])
 
@@ -18,7 +24,7 @@ const feedback = $('#feedback')
 const buttons = [...document.querySelectorAll('.views button')]
 const portrait = matchMedia('(max-aspect-ratio: 1/1)')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-let active, activeCode, shadow, dimensions, feedbackTimer
+let active, shadow, dimensions, feedbackTimer
 const presets = [[.38, .52], [0, .08], [0, Math.PI / 2 - .001]]
 const view = { angle: 0, tilt: 0, zoom: 1 }
 const target = { ...view }
@@ -43,7 +49,7 @@ $('#modal').onclick = event => {
   if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) $('#modal').close()
 }
 $('#instructions').onclick = () => modal('How to use',
-  'Enter a model code and press the arrow or Enter. Try “solitaire” to load the game table.',
+  'Enter a model code or password and press the arrow or Enter. Use “solitaire” for the original table. Passwords are case-sensitive.',
   'Drag to rotate. Pinch or scroll to zoom, or choose a thumbnail to change the view. The circular arrow resets the view.',
   'On a compatible phone, choose View in AR. Aim at a clear, well-lit floor and move your phone slowly to find a surface.')
 
@@ -70,26 +76,43 @@ function notify(message, error = false) {
   feedbackTimer = setTimeout(() => { feedback.hidden = true }, 4000)
 }
 
-function loadCode(code, initial = false) {
-  const key = code.trim().toLowerCase()
-  if (!catalog.has(key)) {
-    notify(key ? 'Unknown code. Try “solitaire”.' : 'Enter a model code, e.g. solitaire.', true)
-    input.setAttribute('aria-invalid', 'true')
-    if (!initial) input.select()
-    return
-  }
+function setField(password = false) {
+  input.type = password ? 'password' : 'text'
+  input.value = password ? '' : active.code
+  input.placeholder = password ? 'Enter password' : 'Enter code'
+  $('label[for=code]').textContent = password ? 'Password' : 'Model code'
   input.removeAttribute('aria-invalid')
-  input.value = key
-  input.blur()
-  const item = catalog.get(key)
+  feedback.hidden = true
+}
+
+function disposeModel(model) {
+  const resources = new Set()
+  model?.traverse(mesh => {
+    if (!mesh.isMesh) return
+    resources.add(mesh.geometry)
+    resources.add(mesh.material)
+    for (const value of Object.values(mesh.material)) if (value?.isTexture) resources.add(value)
+  })
+  for (const resource of resources) resource.dispose()
+}
+
+function loadModel(item) {
   if (active === item && !ar.disabled) {
+    setField()
     preset(0)
     notify(item.name + ' loaded')
     return
   }
+  if (active !== item) active?.release?.()
+  disposeModel(piece.getObject3D('mesh'))
   active = item
-  activeCode = key
+  setField()
+  dimensions = null
+  autoRotate(false)
+  piece.object3D.rotation.set(0, 0, 0)
+  buttons.forEach(button => button.replaceChildren())
   $('h1').textContent = item.name
+  $('h1').classList.toggle('long', item.name.length > 10)
   document.title = item.name + ' · Meubles'
   $('#category').textContent = item.category
   $('#dimensions').textContent = ''
@@ -108,13 +131,60 @@ function loadCode(code, initial = false) {
 }
 
 input.onfocus = () => input.select()
+input.onkeydown = event => {
+  if (event.key === 'Escape' && !input.readOnly) {
+    setField()
+    input.blur()
+  }
+}
 input.oninput = () => {
   feedback.hidden = true
   input.removeAttribute('aria-invalid')
+  // Keep public model identifiers readable and mask direct password entry.
+  const prefix = input.value.trim().toLowerCase()
+  if (input.type === 'text' && ![...catalog.keys()].some(code => code.startsWith(prefix))) {
+    input.type = 'password'
+  }
 }
-$('#lookup').onsubmit = event => {
+$('#lookup').onsubmit = async event => {
   event.preventDefault()
-  loadCode(input.value)
+  if (input.readOnly || immersive) return
+  const value = input.value.trim()
+  const item = catalog.get(value.toLowerCase())
+  if (!value) {
+    notify(input.type === 'password' ? 'Enter the model password.' : 'Enter a model code.', true)
+    return
+  }
+  if (item && (!item.protected || active.code === item.code)) {
+    input.blur()
+    return loadModel(item.protected ? active : item)
+  }
+  if (item?.protected) {
+    setField(true)
+    input.focus()
+    return
+  }
+
+  // The field accepts a password directly as well as a shared model identifier.
+  input.type = 'password'
+  input.readOnly = true
+  $('#lookup button').disabled = true
+  ar.disabled = true
+  notify('Checking password…')
+  try {
+    const unlocked = await unlockModel(catalog.get('solitaireextension'), value)
+    input.blur()
+    loadModel(unlocked)
+  } catch (error) {
+    input.setAttribute('aria-invalid', 'true')
+    notify(error.name === 'OperationError' ? 'Unknown code or incorrect password.' :
+      'Could not open this model. Check your connection and retry.', true)
+    input.value = ''
+    ar.disabled = !dimensions
+  } finally {
+    input.readOnly = false
+    $('#lookup button').disabled = false
+  }
 }
 
 function autoRotate(on) {
@@ -179,14 +249,15 @@ function frameCamera() {
   const camera = scene.camera
   const w = innerWidth, h = innerHeight
   const tall = portrait.matches
-  const width = tall ? Math.min(w * .86, h * .405) : Math.min(w * .5, h * .65)
+  const framing = active.framing ?? 1
+  const width = tall ? Math.min(w * .86, h * .405) * framing : Math.min(w * .5 * framing, h * .65)
   const span = Math.max(dimensions.x, dimensions.z, dimensions.y)
   const distance = span * h / (width * 2 * Math.tan(camera.fov * Math.PI / 360))
   const focus = dimensions.y * .54
   camera.position.set(0, focus + distance * Math.sin(view.tilt), distance * Math.cos(view.tilt))
   camera.lookAt(0, focus, 0)
   camera.zoom = view.zoom
-  camera.setViewOffset(w, h, tall ? 0 : -w * .132, tall ? -h * .07 : 0, w, h)
+  camera.setViewOffset(w, h, tall ? w * (active.portraitOffset ?? 0) : -w * .132, tall ? -h * .07 : 0, w, h)
   piece.object3D.rotation.y = view.angle
 }
 
@@ -233,7 +304,7 @@ function initialize() {
   scene.systems.shadow.setShadowMapEnabled(true)
   world.add(key, key.target)
   gestures(scene.canvas)
-  const xr = setupAR(scene, piece.object3D, key, () => ({...active, code: activeCode}), modal, value => {
+  const xr = setupAR(scene, piece.object3D, key, () => active, modal, value => {
     immersive = value
     pointers.clear()
     autoRotate(false)
@@ -270,16 +341,21 @@ function initialize() {
     thumbnails()
     frameCamera()
     $('#loading').hidden = true
-    ar.disabled = false
+    ar.disabled = input.readOnly
     ar.onclick = xr.start
   })
-  piece.addEventListener('model-error', () => {
+  piece.addEventListener('model-error', e => {
+    if (e.detail.src !== active.file) return
     $('#loading').textContent = 'Could not load this model. Submit the code to retry.'
     piece.removeAttribute('gltf-model')
   })
   const code = new URLSearchParams(location.search).get('code') || 'solitaire'
-  if (!catalog.has(code.trim().toLowerCase())) loadCode('solitaire', true)
-  loadCode(code, true)
+  const requested = catalog.get(code.trim().toLowerCase())
+  loadModel(catalog.get('solitaire'))
+  if (requested?.protected) {
+    setField(true)
+    notify('Enter the password for ' + requested.name + '.')
+  } else if (!requested) notify('Unknown model code.', true)
 }
 
 AFRAME.registerComponent('furniture-view', { tick })

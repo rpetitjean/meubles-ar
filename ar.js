@@ -172,6 +172,25 @@ export function setupAR(scene, piece, key, getItem, modal, setImmersive) {
   async function start() {
     const item = getItem()
     const link = document.createElement('a')
+    if (item.prepareQuickLook && link.relList.supports?.('ar')) {
+      // Keep the native Quick Look link as a user gesture after the download.
+      const content = modal('Apple Quick Look', 'Preparing ' + item.name + ' for AR…')
+      try {
+        const url = await item.prepareQuickLook()
+        if (item !== getItem() || !content.closest('dialog').open) return
+        link.rel = 'ar'
+        link.href = url + '#allowsContentScaling=0'
+        link.className = 'primary launch'
+        const icon = new Image()
+        icon.src = 'mark.svg'
+        icon.alt = ''
+        link.append(icon, 'Open in AR')
+        content.replaceChildren(link)
+      } catch {
+        content.textContent = 'Could not load the AR file. Close this window and try again.'
+      }
+      return
+    }
     if (item.quickLook && link.relList.supports?.('ar')) {
       link.rel = 'ar'
       link.href = item.quickLook + '#allowsContentScaling=0'

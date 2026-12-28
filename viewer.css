@@ -1,12 +1,7 @@
 @font-face {
-  font-family: DM Sans;
-  src: url(vendor/dm-sans-latin-wght-normal.woff2) format('woff2');
-  font-weight: 100 1000;
-  font-display: swap;
-}
-@font-face {
-  font-family: Instrument;
-  src: url(vendor/instrument-serif-latin-400-normal.woff2) format('woff2');
+  font-family: Roboto;
+  src: url(vendor/roboto-latin-wght-normal.woff2) format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
 :root {
@@ -16,7 +11,7 @@
   --margin: clamp(22px, 4.7vh, 60px);
   --accent: #945637;
   --float: 0 2px 6px #3725110a, 0 5px 25px #37251106;
-  font: 500 16px "DM Sans", sans-serif;
+  font: 500 16px Roboto, sans-serif;
   color: var(--ink);
   background: var(--paper);
 }
@@ -118,8 +113,9 @@ form .round, .primary, .round[aria-pressed=true] { background: var(--ink); color
   color: var(--accent);
 }
 #category::before { content: ""; width: 34px; height: 1.5px; background: currentColor }
-h1, h2 { font-family: Instrument, serif; font-weight: normal; letter-spacing: -.035em; line-height: 1; margin: 0 }
-h1 { font-size: min(9.2vw, 16vh, 184px); margin: .13em 0 .22em -.025em }
+h1, h2 { font-weight: 450; letter-spacing: -.045em; line-height: 1.04; margin: 0 }
+h1 { font-size: min(7.5vw, 14vh, 150px); margin: .16em 0 .25em -.04em }
+h1.long { font-size: min(6.1vw, 10.2vh, 116px); max-width: 29vw }
 .size { font-size: clamp(16px, 1.24vw, 20px); gap: 12px; color: #605e57; margin: 0 0 clamp(30px, 5vh, 62px); font-weight: 450 }
 .size svg { stroke-width: 1.5 }
 .primary { border-radius: 50px; padding: 0 31px; height: 58px; gap: 13px; font-weight: 550; letter-spacing: -.01em }
@@ -157,12 +153,14 @@ dialog {
 }
 dialog::backdrop { background: #231e1752; backdrop-filter: blur(6px) }
 #close { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px }
-h2 { font-size: 46px; margin-right: 18px }
+h2 { font-size: 36px; margin-right: 18px }
 #message { line-height: 1.55; color: #58554e; font-weight: 400 }
 #message svg { width: 190px; height: 190px; stroke: none; display: block; margin: 18px auto }
 #message p:last-child { margin-bottom: 0 }
 #message a { color: var(--accent); font-weight: 550; text-underline-offset: 3px }
-#overlay { display: none; font: 500 16px 'DM Sans',sans-serif }
+#message .launch { margin-top: 24px; color: white; text-decoration: none }
+.launch img { width: 22px; filter: brightness(0) invert(1) }
+#overlay { display: none; font: inherit }
 #overlay.active { display: block; position: fixed; inset: 0; background: transparent }
 #exit-ar { position: absolute; right: 16px; top: max(20px, env(safe-area-inset-top)) }
 #ar-actions { display: grid; justify-items: center; gap: 12px; position: absolute; bottom: 8%; width: 100% }
@@ -187,7 +185,8 @@ h2 { font-size: 46px; margin-right: 18px }
   .info { top: 21%; transform: none; left: 0; width: 100%; text-align: center }
   #category { justify-content: center; font-size: 10px; gap: 10px }
   #category::after, #category::before { content: ""; width: 23px; height: 1px; background: currentColor }
-  h1 { font-size: clamp(44px, 7.6dvh, 96px); margin: .08em 0 .14em }
+  h1 { font-size: clamp(40px, 6.6dvh, 86px); margin: .14em 0 .18em }
+  h1.long { max-width: none; font-size: min(10vw, 5.7dvh); margin: .26em 0 .32em }
   .size { justify-content: center; font-size: 14px; gap: 7px; margin: 0 }
   .size svg { width: 17px }
   #loading { left: 50%; top: 56% }
@@ -209,12 +208,17 @@ h2 { font-size: 46px; margin-right: 18px }
   .round { width: 36px; height: 36px }
   footer { bottom: 76px }
 }
+@media (max-width: 380px), (max-height: 580px) {
+  form { padding-left: 14px }
+  label { padding-right: 10px; font-size: 13px }
+  input { padding-inline: 10px 4px; font-size: 15px }
+}
 @media (max-height: 580px) and (orientation: landscape) {
   :root { --margin: 12px; --edge: 20px }
   header, footer { height: 42px }
   .brand { font-size: 20px }
   .brand img { width: 26px }
-  form { padding-block: 2px; width: 280px }
+  form { padding-block: 2px; width: 300px }
   .primary { height: 43px; padding: 0 20px; font-size: 14px }
   .size { margin-bottom: 16px; font-size: 14px }
   .views { gap: 6px }

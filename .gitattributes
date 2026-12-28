@@ -1,5 +1,6 @@
 * text=auto
 *.glb binary
 *.usdz binary
+*.enc binary
 *.woff2 binary
 vendor/** -text

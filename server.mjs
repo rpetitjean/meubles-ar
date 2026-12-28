@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL('.', import.meta.url))
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
-  '.glb': 'model/gltf-binary', '.usdz': 'model/vnd.usdz+zip', '.txt': 'text/plain'
+  '.glb': 'model/gltf-binary', '.usdz': 'model/vnd.usdz+zip', '.txt': 'text/plain',
+  '.enc': 'application/octet-stream'
 }
 
 function serve(req, res) {
@@ -16,6 +17,7 @@ function serve(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) return fail(405)
   const path = req.url.split('?')[0]
   const file = path === '/' ? 'index.html' : path.slice(1)
+  if (/^SolitaireExtension\.(glb|usdz)$/i.test(file)) return fail(404)
   const type = types[extname(file)]
   if (!type || !/^(vendor\/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(file)) return fail(404)
   const filename = join(root, file)

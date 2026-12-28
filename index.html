@@ -47,7 +47,7 @@
       <div class="brand"><img src="mark.svg" alt="">Meubles</div>
       <form id="lookup" autocomplete="off">
         <label for="code">Model code</label>
-        <input id="code" name="code" type="text" placeholder="Enter code" autocapitalize="off" spellcheck="false" maxlength="64">
+        <input id="code" type="text" placeholder="Enter code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" aria-describedby="feedback">
         <button class="round" type="submit" title="Load model" aria-label="Load model"><svg><use href="#arrow"/></svg></button>
         <span id="feedback" role="status" hidden></span>
       </form>

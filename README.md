@@ -4,7 +4,11 @@
 
 Run `node server.mjs` in this folder and open [the local viewer](http://127.0.0.1:5173/). No install or build step is needed. Stop the server with Ctrl+C.
 
-Solitaire appears by default. Type `solitaire` and press Enter or the arrow to load it again. Case and surrounding spaces are ignored. The URL `?code=solitaire` opens the same item. Drag to rotate, pinch or scroll to zoom, and use the thumbnails for perspective, front and overhead views.
+Solitaire appears by default. Type `solitaire` and press Enter or the arrow to load it again. Drag to rotate, pinch or scroll to zoom, and use the thumbnails for perspective, front and overhead views.
+
+For [Solitaire Extension](https://rpetitjean.github.io/meubles-ar/?code=solitaireExtension), enter the case-sensitive password directly in the model field. You can also enter `solitaireExtension` to see the password prompt. Share the password separately. Links and QR codes carry only the model identifier.
+
+The browser decrypts the extension files locally. The public files can be downloaded, so use a strong password for confidential models. To replace the assets or change the password, run `node tools/protect.mjs private/SolitaireExtension.glb private/SolitaireExtension.usdz` with valid, matching exports and enter the password at the prompt. Commit only the two resulting `.enc` files. The original Blender export had an empty texture slot for the mahogany normal map. The published copy uses the matching wood-smooth-10x normal texture from the Blender material.
 
 ## View in AR
 
@@ -24,4 +28,4 @@ The preview uses a local studio environment, soft contact shadows and direct lig
 
 For another product, place its meter-scale GLB and optional USDZ beside the current files, then add a lowercase key to the `catalog` map in `viewer.js`. For example, an entry could be `['stool', { name: 'Stool', category: 'Seating', file: 'Stool.glb', quickLook: 'Stool.usdz', round: true }]`. Leave out `round` for width, depth and height measurements. Rebuild the deployment archive after changing files.
 
-The viewer uses A-Frame 1.8.0, DM Sans, Instrument Serif and QR Code Generator 2.0.4. Licenses are in `vendor`.
+The viewer uses A-Frame 1.8.0, Roboto and QR Code Generator 2.0.4. Licenses are in `vendor`.
