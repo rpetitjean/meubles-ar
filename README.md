@@ -1,5 +1,7 @@
 # Meubles · AR furniture viewer
 
+[Open Solitaire on GitHub Pages](https://rpetitjean.github.io/meubles-ar/?code=solitaire) on your phone and tap **View in AR**. GitHub Pages publishes updates from the root of `main`.
+
 Run `node server.mjs` in this folder and open [the local viewer](http://127.0.0.1:5173/). No install or build step is needed. Stop the server with Ctrl+C.
 
 Solitaire appears by default. Type `solitaire` and press Enter or the arrow to load it again. Case and surrounding spaces are ignored. The URL `?code=solitaire` opens the same item. Drag to rotate, pinch or scroll to zoom, and use the thumbnails for perspective, front and overhead views.
