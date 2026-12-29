@@ -43,6 +43,11 @@
   </a-scene>
 
   <main>
+    <svg id="measurements" aria-hidden="true" hidden>
+      <g id="diameter"><path/><rect/><text/></g>
+      <g id="lower-diameter"><path/><rect/><text/></g>
+      <g id="height"><path/><rect/><text/></g>
+    </svg>
     <header>
       <div class="brand"><img src="mark.svg" alt="">Meubles</div>
       <form id="lookup" autocomplete="off">
@@ -59,7 +64,12 @@
     <section class="info">
       <div id="category"></div>
       <h1></h1>
-      <p class="size"><svg><use href="#ruler"/></svg><span id="dimensions"></span></p>
+      <div class="size">
+        <svg><use href="#ruler"/></svg><span id="dimensions"></span>
+        <button id="measure" aria-controls="measurements" aria-label="Show measurements" aria-pressed="true" hidden>
+          <svg viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+        </button>
+      </div>
       <button class="primary" id="ar" disabled><svg><use href="#cube"/></svg>View in AR</button>
     </section>
     <div id="loading" role="status">Loading model…</div>
@@ -69,6 +79,7 @@
         <button title="Perspective view" aria-label="Perspective view" aria-pressed="true"></button>
         <button title="Front view" aria-label="Front view" aria-pressed="false"></button>
         <button title="Top view" aria-label="Top view" aria-pressed="false"></button>
+        <button title="Bottom view" aria-label="Bottom view" aria-pressed="false"></button>
       </div>
       <div class="tools" id="controls">
         <button class="round" id="rotate" title="Auto-rotate" aria-pressed="false" aria-label="Auto-rotate"><svg><use href="#orbit"/></svg></button>

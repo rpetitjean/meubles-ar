@@ -1,11 +1,17 @@
 import { studioMap, prepareSolitaire, floorShadow } from './studio.js'
 import { setupAR } from './ar.js'
 import { unlockModel } from './protected-model.js'
+import { planMeasurements } from './measurements.js'
 
 const catalog = new Map([
   ['solitaire', {
     code: 'solitaire', name: 'Solitaire', category: 'Game table', file: 'PlanSolitaire.glb',
     quickLook: 'PlanSolitaire.usdz', prepare: prepareSolitaire, round: true
+  }],
+  ['plan', {
+    code: 'plan', name: 'Plan', category: 'Solitaire frame', file: 'PlanTableSolitaire.glb',
+    quickLook: 'PlanTableSolitaire.usdz', prepare: prepareSolitaire, round: true,
+    measurements: planMeasurements, framing: .79
   }],
   ['solitaireextension', {
     code: 'solitaireExtension', name: 'Solitaire Extension', category: 'Game table',
@@ -24,11 +30,14 @@ const feedback = $('#feedback')
 const buttons = [...document.querySelectorAll('.views button')]
 const portrait = matchMedia('(max-aspect-ratio: 1/1)')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-let active, shadow, dimensions, feedbackTimer
-const presets = [[.38, .52], [0, .08], [0, Math.PI / 2 - .001]]
+let active, shadow, dimensions, feedbackTimer, drawMeasurements
+const pole = Math.PI / 2 - .001
+const presets = [[.38, .52], [0, .08], [0, pole], [0, -pole]]
 const view = { angle: 0, tilt: 0, zoom: 1 }
 const target = { ...view }
 const pointers = new Map()
+const undersideLight = new T.DirectionalLight(0xfff8ef, 0)
+undersideLight.position.set(-1, -3, 1)
 let rotating = false
 let immersive = false
 
@@ -49,8 +58,8 @@ $('#modal').onclick = event => {
   if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) $('#modal').close()
 }
 $('#instructions').onclick = () => modal('How to use',
-  'Enter a model code or password and press the arrow or Enter. Use “solitaire” for the original table. Passwords are case-sensitive.',
-  'Drag to rotate. Pinch or scroll to zoom, or choose a thumbnail to change the view. The circular arrow resets the view.',
+  'Enter “solitaire” for the original table or “plan” for its frame. Use the eye beside the frame dimensions to hide or show measurements.',
+  'Drag to rotate, including underneath the model. Pinch or scroll to zoom, or choose a thumbnail for perspective, front, top or bottom. The circular arrow resets the view.',
   'On a compatible phone, choose View in AR. Aim at a clear, well-lit floor and move your phone slowly to find a surface.')
 
 function fullscreenIcon() {
@@ -108,6 +117,9 @@ function loadModel(item) {
   active = item
   setField()
   dimensions = null
+  drawMeasurements = null
+  $('#measure').hidden = true
+  $('#measurements').setAttribute('hidden', '')
   autoRotate(false)
   piece.object3D.rotation.set(0, 0, 0)
   buttons.forEach(button => button.replaceChildren())
@@ -214,6 +226,14 @@ $('#rotate').onclick = () => { autoRotate(!rotating); selected(-1) }
 $('#home').onclick = () => preset(0)
 $('#out').onclick = () => setZoom(target.zoom / 1.18)
 $('#in').onclick = () => setZoom(target.zoom * 1.18)
+function toggleMeasurements(show) {
+  const control = $('#measure')
+  control.setAttribute('aria-pressed', String(show))
+  control.title = show ? 'Hide measurements' : 'Show measurements'
+  control.setAttribute('aria-label', control.title)
+  $('#measurements').toggleAttribute('hidden', !show)
+}
+$('#measure').onclick = () => toggleMeasurements($('#measure').getAttribute('aria-pressed') !== 'true')
 
 function gestures(canvas) {
   const distance = () => {
@@ -234,7 +254,7 @@ function gestures(canvas) {
     if (pinch) return setZoom(target.zoom * distance() / pinch)
     if (pointers.size !== 1) return
     target.angle += (e.clientX - prev.clientX) * .009
-    target.tilt = T.MathUtils.clamp(target.tilt + (e.clientY - prev.clientY) * .007, .03, Math.PI / 2 - .001)
+    target.tilt = T.MathUtils.clamp(target.tilt + (e.clientY - prev.clientY) * .007, -pole, pole)
     selected(-1)
   })
   canvas.addEventListener('lostpointercapture', e => pointers.delete(e.pointerId))
@@ -245,12 +265,18 @@ function gestures(canvas) {
   }, { passive: false })
 }
 
+function previewLighting(camera) {
+  shadow.visible = camera.position.y > 0
+  undersideLight.intensity = 1.65 * T.MathUtils.smoothstep(-camera.position.y / dimensions.y, 0, 1)
+}
+
 function frameCamera() {
   const camera = scene.camera
   const w = innerWidth, h = innerHeight
   const tall = portrait.matches
   const framing = active.framing ?? 1
-  const width = tall ? Math.min(w * .86, h * .405) * framing : Math.min(w * .5 * framing, h * .65)
+  const width = tall ? Math.min(w * .86, h * .405) * framing :
+    Math.min(w * .5 * framing, h * (active.measurements ? .49 : .65))
   const span = Math.max(dimensions.x, dimensions.z, dimensions.y)
   const distance = span * h / (width * 2 * Math.tan(camera.fov * Math.PI / 360))
   const focus = dimensions.y * .54
@@ -259,6 +285,11 @@ function frameCamera() {
   camera.zoom = view.zoom
   camera.setViewOffset(w, h, tall ? w * (active.portraitOffset ?? 0) : -w * .132, tall ? -h * .07 : 0, w, h)
   piece.object3D.rotation.y = view.angle
+  previewLighting(camera)
+  if (drawMeasurements && !$('#measurements').hasAttribute('hidden')) {
+    camera.updateMatrixWorld()
+    drawMeasurements(camera, w, h)
+  }
 }
 
 function tick(time, dt) {
@@ -282,6 +313,7 @@ function thumbnails() {
     camera.position.set(0, focus + distance * Math.sin(tilt), distance * Math.cos(tilt))
     camera.lookAt(0, focus, 0)
     piece.object3D.rotation.y = angle
+    previewLighting(camera)
     renderer.render(scene.object3D, camera)
     const img = new Image()
     img.alt = ''
@@ -302,13 +334,16 @@ function initialize() {
   key.shadow.normalBias = .002
   key.shadow.radius = 6
   scene.systems.shadow.setShadowMapEnabled(true)
-  world.add(key, key.target)
+  world.add(key, key.target, undersideLight)
   gestures(scene.canvas)
   const xr = setupAR(scene, piece.object3D, key, () => active, modal, value => {
     immersive = value
     pointers.clear()
     autoRotate(false)
     if (value) {
+      shadow.visible = true
+      undersideLight.intensity = 0
+      $('#measurements').setAttribute('hidden', '')
       scene.camera.clearViewOffset()
       scene.camera.zoom = 1
       scene.camera.position.set(0, 0, 0)
@@ -317,6 +352,7 @@ function initialize() {
       scene.camera.fov = $('#camera').getAttribute('camera').fov
       piece.object3D.position.set(0, 0, 0)
       piece.object3D.visible = true
+      if (drawMeasurements) toggleMeasurements($('#measure').getAttribute('aria-pressed') === 'true')
       frameCamera()
     }
   })
@@ -331,9 +367,14 @@ function initialize() {
     const center = bounds.getCenter(new T.Vector3())
     dimensions = bounds.getSize(new T.Vector3())
     model.position.sub(new T.Vector3(center.x, bounds.min.y, center.z))
-    const [w, h, d] = dimensions.toArray().map(n => Math.round(n * 100))
+    const [w, h, d] = dimensions.toArray().map(n => active.measurements ? Math.round(n * 1000) / 10 : Math.round(n * 100))
     $('#dimensions').textContent = (active.round ? 'Ø ' + w : w + ' × ' + d) + ' × H ' + h + ' cm'
     shadow = floorShadow(model, Math.max(dimensions.x, dimensions.z))
+    if (active.measurements) {
+      drawMeasurements = active.measurements(model, dimensions)
+      $('#measure').hidden = false
+      toggleMeasurements(true)
+    }
     piece.object3D.add(shadow)
     piece.object3D.visible = true
     preset(0)
@@ -351,7 +392,7 @@ function initialize() {
   })
   const code = new URLSearchParams(location.search).get('code') || 'solitaire'
   const requested = catalog.get(code.trim().toLowerCase())
-  loadModel(catalog.get('solitaire'))
+  loadModel(requested && !requested.protected ? requested : catalog.get('solitaire'))
   if (requested?.protected) {
     setField(true)
     notify('Enter the password for ' + requested.name + '.')

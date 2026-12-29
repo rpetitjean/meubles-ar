@@ -4,7 +4,9 @@
 
 Run `node server.mjs` in this folder and open [the local viewer](http://127.0.0.1:5173/). No install or build step is needed. Stop the server with Ctrl+C.
 
-Solitaire appears by default. Type `solitaire` and press Enter or the arrow to load it again. Drag to rotate, pinch or scroll to zoom, and use the thumbnails for perspective, front and overhead views.
+Solitaire appears by default. Type `solitaire` and press Enter or the arrow to load it again. Drag vertically to move from above to underneath, pinch or scroll to zoom, and use the thumbnails for perspective, front, top and bottom views.
+
+Enter `plan` or [open the frame directly](https://rpetitjean.github.io/meubles-ar/?code=plan) to view the metal structure. Use the eye beside its dimensions to toggle the measurement lines. The two diameters and overall height are calculated from the GLB and rounded to the nearest millimeter. The height line disappears when viewed straight down or up. At high zoom, annotations outside the available space are hidden.
 
 For [Solitaire Extension](https://rpetitjean.github.io/meubles-ar/?code=solitaireExtension), enter the case-sensitive password directly in the model field. You can also enter `solitaireExtension` to see the password prompt. Share the password separately. Links and QR codes carry only the model identifier.
 
@@ -26,6 +28,6 @@ The supplied GLB stays unchanged. Dimensions are measured from the geometry in m
 
 The preview uses a local studio environment, soft contact shadows and direct lighting. During WebXR placement, a light probe supplies the room's lighting and reflection cube when available. The studio map remains in use if the device provides no reflection data. Floor detection uses [WebXR hit testing](https://developer.mozilla.org/en-US/docs/Web/API/XRSession/requestHitTestSource). Any detected horizontal surface can accept the table, so aim at the floor.
 
-For another product, place its meter-scale GLB and optional USDZ beside the current files, then add a lowercase key to the `catalog` map in `viewer.js`. For example, an entry could be `['stool', { name: 'Stool', category: 'Seating', file: 'Stool.glb', quickLook: 'Stool.usdz', round: true }]`. Leave out `round` for width, depth and height measurements. Rebuild the deployment archive after changing files.
+For another product, place its meter-scale GLB and optional USDZ beside the current files, then add a lowercase key to the `catalog` map in `viewer.js`. For example, an entry could be `['stool', { code: 'stool', name: 'Stool', category: 'Seating', file: 'Stool.glb', quickLook: 'Stool.usdz', round: true }]`. Leave out `round` for width, depth and height measurements. Rebuild the deployment archive after changing files.
 
 The viewer uses A-Frame 1.8.0, Roboto and QR Code Generator 2.0.4. Licenses are in `vendor`.
